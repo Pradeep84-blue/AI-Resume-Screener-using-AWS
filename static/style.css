@@ -1,0 +1,191 @@
+body{
+    font-family: Arial, Helvetica, sans-serif;
+    background:#f4f6f8;
+    margin:0;
+    padding:40px;
+}
+
+.container{
+    width:80%;
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:30px;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+h1{
+    text-align:center;
+    color:#2c3e50;
+}
+
+label{
+    display:block;
+    margin-top:20px;
+    font-weight:bold;
+}
+
+input[type=file],
+textarea{
+    width:100%;
+    margin-top:10px;
+}
+
+textarea{
+    padding:10px;
+    font-size:15px;
+}
+
+button{
+    margin-top:25px;
+    width:100%;
+    padding:15px;
+    border:none;
+    background:#007BFF;
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+    border-radius:6px;
+}
+
+button:hover{
+    background:#0056b3;
+}
+
+.result{
+    margin-top:30px;
+}
+
+.score{
+    font-size:40px;
+    color:green;
+    font-weight:bold;
+}
+
+.box{
+    background:#f1f1f1;
+    padding:15px;
+    border-radius:6px;
+    margin-top:10px;
+    white-space:pre-wrap;
+}
+
+pre{
+    white-space:pre-wrap;
+    word-wrap:break-word;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:12px;
+    text-align:center;
+}
+
+th{
+    background:#007BFF;
+    color:white;
+}
+
+tr:nth-child(even){
+    background:#f5f5f5;
+}
+.matched{
+
+color:green;
+
+font-weight:bold;
+
+}
+
+.missing{
+
+color:red;
+
+font-weight:bold;
+
+}
+
+/* Candidate Card */
+
+.result-card{
+    background:white;
+    padding:20px;
+    margin-top:25px;
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,.12);
+}
+
+.rank{
+    font-size:24px;
+    font-weight:bold;
+}
+
+.score{
+    float:right;
+    font-size:20px;
+    color:#0b7dda;
+    font-weight:bold;
+}
+
+.progress{
+    width:100%;
+    height:18px;
+    background:#ddd;
+    border-radius:20px;
+    overflow:hidden;
+    margin:10px 0;
+}
+
+.progress-bar{
+    height:18px;
+    background:#28a745;
+}
+
+.section-title{
+    font-weight:bold;
+    margin-top:15px;
+}
+
+.skill-box{
+    display:inline-block;
+    padding:6px 10px;
+    margin:4px;
+    border-radius:8px;
+    font-size:14px;
+}
+
+.matched{
+    background:#d4edda;
+    color:#155724;
+}
+
+.missing{
+    background:#f8d7da;
+    color:#721c24;
+}
+
+.hire{
+    color:green;
+    font-weight:bold;
+}
+
+.shortlist{
+    color:#007bff;
+    font-weight:bold;
+}
+
+.consider{
+    color:#ff9800;
+    font-weight:bold;
+}
+
+.reject{
+    color:red;
+    font-weight:bold;
+}

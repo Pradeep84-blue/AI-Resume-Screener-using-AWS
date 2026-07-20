@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Screening System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🤖 AI Resume Screening System</h1>
+
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+
+        <label><b>Upload Resume(s)</b></label>
+        <input type="file" name="resumes" accept=".pdf,.docx" multiple required>
+        <br><br>
+
+        <label><b>Job Description</b></label>
+        <textarea name="job_description" rows="10" placeholder="Paste the Job Description here..." required></textarea>
+        <br>
+
+        <button type="submit">Upload & Analyze</button>
+
+    </form>
+
+    {% if results %}
+
+    <hr>
+    <h2>🏆 Candidate Rankings</h2>
+    <hr>
+
+    <h2>📊 Candidate Analytics</h2>
+    <canvas id="scoreChart" height="100"></canvas>
+
+    <hr>
+
+    {% for result in results %}
+
+    <div class="result-card">
+
+        <div>
+            <span class="rank">
+                {% if loop.index == 1 %}
+                    🥇 Rank #1
+                {% elif loop.index == 2 %}
+                    🥈 Rank #2
+                {% elif loop.index == 3 %}
+                    🥉 Rank #3
+                {% else %}
+                    Rank #{{ loop.index }}
+                {% endif %}
+            </span>
+            <span class="score">{{ result.score }}%</span>
+        </div>
+
+        <h3>{{ result.name }}</h3>
+        <p><b>Resume:</b> {{ result.filename }}</p>
+        <p><b>Email:</b> {{ result.email }}</p>
+        <p><b>Phone:</b> {{ result.phone }}</p>
+
+        <h4>Overall Match Score</h4>
+        <div class="progress">
+            <div class="progress-bar" style="width: {{ result.score }}%;"></div>
+        </div>
+
+        <p><b>Recommendation:</b> {{ result.recommendation }}</p>
+
+        <hr>
+        <h4>Resume Skills</h4>
+        {% if result.skills %}
+            {% for skill in result.skills %}
+                <span class="skill-box matched">{{ skill }}</span>
+            {% endfor %}
+        {% else %}
+            <p>No skills detected.</p>
+        {% endif %}
+
+        <hr>
+        <h4>Skill Match</h4>
+        <p><b>{{ result.skill_percentage }}%</b></p>
+
+        <h4>✅ Matched Skills</h4>
+        {% if result.matched_skills %}
+            {% for skill in result.matched_skills %}
+                <span class="skill-box matched">{{ skill }}</span>
+            {% endfor %}
+        {% else %}
+            <p>No matched skills.</p>
+        {% endif %}
+
+        <h4>❌ Missing Skills</h4>
+        {% if result.missing_skills %}
+            {% for skill in result.missing_skills %}
+                <span class="skill-box missing">{{ skill }}</span>
+            {% endfor %}
+        {% else %}
+            <p>No missing skills.</p>
+        {% endif %}
+
+        <hr>
+        <h4>🤖 AI Candidate Evaluation</h4>
+
+        <h5>Strengths</h5>
+        <ul>
+            {% for strength in result.strengths %}
+                <li>{{ strength }}</li>
+            {% endfor %}
+        </ul>
+
+        <h5>Weaknesses</h5>
+        <ul>
+            {% for weakness in result.weaknesses %}
+                <li>{{ weakness }}</li>
+            {% endfor %}
+        </ul>
+
+        <h4>Overall Verdict</h4>
+        <p><b>{{ result.verdict }}</b></p>
+
+    </div>
+    <br>
+
+    {% endfor %}
+
+    <script>
+        const labels = {{ labels|tojson }};
+        const scores = {{ scores|tojson }};
+        const ctx = document.getElementById("scoreChart");
+
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Resume Match Score",
+                    data: scores,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    </script>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>
