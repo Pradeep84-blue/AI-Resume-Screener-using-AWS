@@ -9,3 +9,5 @@ scikit-learn
 numpy
 pandas
 torch
+flask
+matplotlib

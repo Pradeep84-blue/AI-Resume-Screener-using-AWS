@@ -3,161 +3,424 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>AI Resume Screening System</title>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
 </head>
 
 <body>
 
 <div class="container">
 
-    <h1>🤖 AI Resume Screening System</h1>
+<header>
 
-    <form action="/upload" method="POST" enctype="multipart/form-data">
+<h1>🤖 AI Resume Screening System</h1>
 
-        <label><b>Upload Resume(s)</b></label>
-        <input type="file" name="resumes" accept=".pdf,.docx" multiple required>
-        <br><br>
+<p>
+AI Powered Resume Screening & Candidate Ranking
+</p>
 
-        <label><b>Job Description</b></label>
-        <textarea name="job_description" rows="10" placeholder="Paste the Job Description here..." required></textarea>
-        <br>
+<a href="/candidates" class="database-btn">
 
-        <button type="submit">Upload & Analyze</button>
+📋 Candidate Database
 
-    </form>
+</a>
 
-    {% if results %}
+</header>
 
-    <hr>
-    <h2>🏆 Candidate Rankings</h2>
-    <hr>
+<section class="upload-section">
 
-    <h2>📊 Candidate Analytics</h2>
-    <canvas id="scoreChart" height="100"></canvas>
+<form
+action="/upload"
+method="POST"
+enctype="multipart/form-data">
 
-    <hr>
+<label>
 
-    {% for result in results %}
+<b>Upload Resume(s)</b>
 
-    <div class="result-card">
+</label>
 
-        <div>
-            <span class="rank">
-                {% if loop.index == 1 %}
-                    🥇 Rank #1
-                {% elif loop.index == 2 %}
-                    🥈 Rank #2
-                {% elif loop.index == 3 %}
-                    🥉 Rank #3
-                {% else %}
-                    Rank #{{ loop.index }}
-                {% endif %}
-            </span>
-            <span class="score">{{ result.score }}%</span>
-        </div>
+<input
+type="file"
+name="resumes"
+accept=".pdf,.docx"
+multiple
+required>
 
-        <h3>{{ result.name }}</h3>
-        <p><b>Resume:</b> {{ result.filename }}</p>
-        <p><b>Email:</b> {{ result.email }}</p>
-        <p><b>Phone:</b> {{ result.phone }}</p>
+<label>
 
-        <h4>Overall Match Score</h4>
-        <div class="progress">
-            <div class="progress-bar" style="width: {{ result.score }}%;"></div>
-        </div>
+<b>Job Description</b>
 
-        <p><b>Recommendation:</b> {{ result.recommendation }}</p>
+</label>
 
-        <hr>
-        <h4>Resume Skills</h4>
-        {% if result.skills %}
-            {% for skill in result.skills %}
-                <span class="skill-box matched">{{ skill }}</span>
-            {% endfor %}
-        {% else %}
-            <p>No skills detected.</p>
-        {% endif %}
+<textarea
+name="job_description"
+rows="8"
+placeholder="Paste the Job Description here..."
+required></textarea>
 
-        <hr>
-        <h4>Skill Match</h4>
-        <p><b>{{ result.skill_percentage }}%</b></p>
+<button type="submit">
 
-        <h4>✅ Matched Skills</h4>
-        {% if result.matched_skills %}
-            {% for skill in result.matched_skills %}
-                <span class="skill-box matched">{{ skill }}</span>
-            {% endfor %}
-        {% else %}
-            <p>No matched skills.</p>
-        {% endif %}
+🚀 Upload & Analyze
 
-        <h4>❌ Missing Skills</h4>
-        {% if result.missing_skills %}
-            {% for skill in result.missing_skills %}
-                <span class="skill-box missing">{{ skill }}</span>
-            {% endfor %}
-        {% else %}
-            <p>No missing skills.</p>
-        {% endif %}
+</button>
 
-        <hr>
-        <h4>🤖 AI Candidate Evaluation</h4>
+</form>
 
-        <h5>Strengths</h5>
-        <ul>
-            {% for strength in result.strengths %}
-                <li>{{ strength }}</li>
-            {% endfor %}
-        </ul>
+</section>
 
-        <h5>Weaknesses</h5>
-        <ul>
-            {% for weakness in result.weaknesses %}
-                <li>{{ weakness }}</li>
-            {% endfor %}
-        </ul>
+<hr>
 
-        <h4>Overall Verdict</h4>
-        <p><b>{{ result.verdict }}</b></p>
+<div class="toolbar">
 
-    </div>
-    <br>
+<input
+type="text"
+id="searchInput"
+placeholder="🔍 Search Candidate">
 
-    {% endfor %}
+<button
+type="button"
+onclick="toggleFilters()">
 
-    <script>
-        const labels = {{ labels|tojson }};
-        const scores = {{ scores|tojson }};
-        const ctx = document.getElementById("scoreChart");
+⚙ Filters
 
-        new Chart(ctx, {
-            type: "bar",
-            data: {
-                labels: labels,
-                datasets: [{
-                    label: "Resume Match Score",
-                    data: scores,
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                responsive: true,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 100
-                    }
-                }
-            }
-        });
-    </script>
+</button>
 
-    {% endif %}
+<select id="sortSelect">
+
+<option>Highest Score</option>
+
+<option>Lowest Score</option>
+
+<option>Name A-Z</option>
+
+</select>
 
 </div>
 
-</body>
-</html>
+<div
+id="filterPanel"
+class="filter-panel">
+
+<label>
+
+Minimum Score
+
+</label>
+
+<select>
+
+<option>All</option>
+<option>60+</option>
+<option>70+</option>
+<option>80+</option>
+<option>90+</option>
+
+</select>
+
+<label>
+
+Verdict
+
+</label>
+
+<select>
+
+<option>All</option>
+<option>Highly Recommended</option>
+<option>Recommended</option>
+<option>Consider</option>
+
+</select>
+
+</div>
+
+{% if results %}
+
+
+<div class="dashboard">
+
+    <div class="dashboard-card">
+
+        <h3>Total Candidates</h3>
+
+        <h1>{{ results|length }}</h1>
+
+    </div>
+
+    <div class="dashboard-card">
+
+        <h3>Top Score</h3>
+
+        <h1>{{ results[0].score }}%</h1>
+
+    </div>
+
+    <div class="dashboard-card">
+
+        <h3>Top Candidate</h3>
+
+        <h2>{{ results[0].name }}</h2>
+
+    </div>
+
+</div>
+
+<hr>
+
+<h2>📊 Candidate Analytics</h2>
+
+<canvas id="scoreChart"></canvas>
+
+<br>
+
+<a href="/download_csv">
+
+<button type="button">
+
+📥 Download Results (CSV)
+
+</button>
+
+</a>
+
+<hr>
+
+<h2>🏆 Candidate Rankings</h2>
+
+{% for result in results %}
+
+<div class="result-card">
+
+<div class="card-header">
+
+<div>
+
+<span class="rank">
+
+{% if loop.index == 1 %}
+
+🥇 Rank #1
+
+{% elif loop.index == 2 %}
+
+🥈 Rank #2
+
+{% elif loop.index == 3 %}
+
+🥉 Rank #3
+
+{% else %}
+
+Rank #{{ loop.index }}
+
+{% endif %}
+
+</span>
+
+</div>
+
+<div>
+
+<span class="score">
+
+{{ result.score }}%
+
+</span>
+
+</div>
+
+</div>
+
+<h2>{{ result.name }}</h2>
+
+<p><b>Resume:</b> {{ result.filename }}</p>
+
+<p><b>Email:</b> {{ result.email }}</p>
+
+<p><b>Phone:</b> {{ result.phone }}</p>
+
+<h4>Overall Match Score</h4>
+
+<div class="progress">
+
+<div
+class="progress-bar"
+style="width: {{ result.score }}%;">
+
+</div>
+
+</div>
+
+<p>
+
+<b>Recommendation:</b>
+
+{{ result.recommendation }}
+
+</p>
+
+<hr>
+
+<h4>Matched Skills</h4>
+
+{% if result.matched_skills %}
+
+{% for skill in result.matched_skills %}
+
+<span class="skill-box matched">
+
+{{ skill }}
+
+</span>
+
+{% endfor %}
+
+{% else %}
+
+<p>No matched skills.</p>
+
+{% endif %}
+
+<hr>
+
+<h4>Missing Skills</h4>
+
+{% if result.missing_skills %}
+
+{% for skill in result.missing_skills %}
+
+<span class="skill-box missing">
+
+{{ skill }}
+
+</span>
+
+{% endfor %}
+
+{% else %}
+
+<p>No missing skills.</p>
+
+{% endif %}
+
+<hr>
+
+<h4>Strengths</h4>
+
+<ul>
+
+{% for strength in result.strengths %}
+
+<li>{{ strength }}</li>
+
+{% endfor %}
+
+</ul>
+
+<h4>Weaknesses</h4>
+
+<ul>
+
+{% for weakness in result.weaknesses %}
+
+<li>{{ weakness }}</li>
+
+{% endfor %}
+
+</ul>
+
+<h4>Overall Verdict</h4>
+
+{% if result.verdict == "Highly Recommended" %}
+
+<span class="badge green">
+
+{{ result.verdict }}
+
+</span>
+
+{% elif result.verdict == "Recommended" %}
+
+<span class="badge orange">
+
+{{ result.verdict }}
+
+</span>
+
+{% else %}
+
+<span class="badge red">
+
+{{ result.verdict }}
+
+</span>
+
+{% endif %}
+
+</div>
+
+<br>
+
+{% endfor %}
+
+<script>
+
+const labels = {{ labels|tojson }};
+const scores = {{ scores|tojson }};
+
+new Chart(document.getElementById("scoreChart"), {
+
+type: "bar",
+
+data: {
+
+labels: labels,
+
+datasets: [
+
+{
+
+label: "Resume Match Score",
+
+data: scores,
+
+borderWidth: 1
+
+}
+
+]
+
+},
+
+options: {
+
+responsive: true,
+
+scales: {
+
+y: {
+
+beginAtZero: true,
+
+max: 100
+
+}
+
+}
+
+}
+
+});
+
+</script>
+
+{% endif %}

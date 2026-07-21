@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>Candidate Database</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📋 Candidate Database</h1>
+
+<a href="/">⬅ Back to Home</a>
+
+<br><br>
+
+{% if candidates %}
+<div class="top-candidate">
+
+🏆 Top Candidate:
+<b>{{ candidates[0].name }}</b>
+
+Score:
+{{ candidates[0].score }}%
+
+</div>
+{% endif %}
+
+<div class="stats">
+
+    <div class="card">
+        <h3>Total Candidates</h3>
+        <p>{{ candidates|length }}</p>
+    </div>
+
+    <div class="card">
+        <h3>Highest Score</h3>
+        <p>{{ candidates[0].score }}%</p>
+    </div>
+
+</div>
+
+<table border="1" cellpadding="10">
+
+<tr>
+
+<th>ID</th>
+<th>Name</th>
+<th>Email</th>
+<th>Phone</th>
+<th>Score</th>
+<th>Verdict</th>
+
+</tr>
+
+{% for candidate in candidates %}
+
+<tr>
+
+<td>{{ candidate.id }}</td>
+<td>{{ candidate.name }}</td>
+<td>{{ candidate.email }}</td>
+<td>{{ candidate.phone }}</td>
+<td>{{ candidate.score }}%</td>
+<td>
+    {% if candidate.verdict == "Strong Candidate" %}
+    <span class="badge green">{{ candidate.verdict }}</span>
+    {% elif candidate.verdict == "Potential Candidate" %}
+    <span class="badge orange">{{ candidate.verdict }}</span>
+    {% else %}
+    <span class="badge red">{{ candidate.verdict }}</span>
+    {% endif %}
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+</body>
+
+</html>

@@ -1,14 +1,24 @@
 import os
-from flask import Flask, render_template, request
+import csv
+import io
+from flask import Flask, render_template, request, Response
 from werkzeug.utils import secure_filename
+import database
 from resume_analyzer import analyze_resume
 from resume_parser import parse_resume
 from job_matcher import calculate_match
 from skill_matcher import compare_skills
 from candidate_evaluator import evaluate_candidate
 from analytics import generate_score_chart
+from database import (
+    create_database,
+    save_candidate,
+    get_all_candidates
+)
 
 app = Flask(__name__)
+create_database()
+latest_results = []
 
 # Folder to store uploaded resumes
 UPLOAD_FOLDER = "uploads"
@@ -77,7 +87,7 @@ def upload():
                 )
 
                 analysis = analyze_resume(resume_text, score)
-                
+
                 skill_result = compare_skills(
                     job_description,
                     resume_text
@@ -88,41 +98,31 @@ def upload():
                     skill_result["missing"]
                 )
 
-                results.append({
-
+                candidate = {
                     "filename": filename,
-
                     "score": score,
-
                     "name": analysis["name"],
-
                     "email": analysis["email"],
-
                     "phone": analysis["phone"],
-
                     "skills": analysis["skills"],
-
                     "recommendation": analysis["recommendation"],
-
                     "matched_skills": skill_result["matched"],
-
                     "missing_skills": skill_result["missing"],
-
                     "skill_percentage": skill_result["percentage"],
-
                     "strengths": evaluation["strengths"],
-
                     "weaknesses": evaluation["weaknesses"],
-
                     "verdict": evaluation["verdict"]
+                }
 
-                })
+                results.append(candidate)
+                save_candidate(candidate)
 
         results.sort(
             key=lambda x: x["score"],
             reverse=True
         )
-
+        global latest_results
+        latest_results = results
         chart = generate_score_chart(results)
 
         labels = [str(r["name"]) for r in results]
@@ -136,6 +136,73 @@ def upload():
         )
     except Exception as e:
         return f"Error: {str(e)}"
+
+
+@app.route("/candidates")
+def candidates():
+
+    data = get_all_candidates()
+
+    return render_template(
+        "candidates.html",
+        candidates=data
+
+
+    )
+
+
+@app.route("/download_csv")
+def download_csv():
+    global latest_results
+
+    output = io.StringIO()
+
+    writer = csv.writer(output)
+
+    writer.writerow([
+    "Rank",
+    "Candidate Name",
+    "Resume",
+    "Email",
+    "Phone",
+    "Match Score",
+    "Skill Match %",
+    "Matched Skills",
+    "Missing Skills",
+    "Strengths",
+    "Weaknesses",
+    "Recommendation",
+    "Verdict"
+])
+
+    for index, candidate in enumerate(latest_results, start=1):
+       writer.writerow([
+    index,
+    candidate["name"],
+    candidate["filename"],
+    candidate["email"],
+    candidate["phone"],
+    candidate["score"],
+    candidate["skill_percentage"],
+    ", ".join(candidate["matched_skills"]),
+    ", ".join(candidate["missing_skills"]),
+    " | ".join(candidate["strengths"]),
+    " | ".join(candidate["weaknesses"]),
+    candidate["recommendation"],
+    candidate["verdict"]
+])
+
+
+    output.seek(0)
+
+    return Response(
+        output,
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition":
+            "attachment; filename=resume_results.csv"
+        }
+    )
 
 
 if __name__ == "__main__":

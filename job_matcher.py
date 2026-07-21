@@ -22,6 +22,4 @@ def calculate_match(resume_text, job_description):
         job_embedding
     )[0][0]
 
-    score = round(similarity * 100, 2)
-
-    return score
+    return round(float(similarity * 100), 2)
