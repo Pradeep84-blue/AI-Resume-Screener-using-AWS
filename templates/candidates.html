@@ -1,91 +1,176 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Candidate Database</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
 
 <div class="container">
-
-<h1>📋 Candidate Database</h1>
-
-<a href="/">⬅ Back to Home</a>
-
-<br><br>
+<header>
+    <div>
+        <h1>📋 Candidate Database</h1>
+        <p>All Evaluated Candidates & Detailed Records</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <a href="/" class="nav-btn">⬅ Home</a>
+        <a href="/compare" class="nav-btn">⚔ Compare Candidates</a>
+    </div>
+</header>
 
 {% if candidates %}
-<div class="top-candidate">
-
-🏆 Top Candidate:
-<b>{{ candidates[0].name }}</b>
-
-Score:
-{{ candidates[0].score }}%
-
+<div class="card" style="margin-bottom: 25px; border-color: rgba(56, 189, 248, 0.4); text-align: left; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+        <span style="font-size: 18px;">🏆 Top Ranking Candidate:</span>
+        <strong style="color: var(--primary); font-size: 20px; margin-left: 8px;">{{ candidates[0].name }}</strong>
+    </div>
+    <div class="score-badge">{{ candidates[0].score }}%</div>
 </div>
 {% endif %}
 
-<div class="stats">
-
+<div class="dashboard">
     <div class="card">
         <h3>Total Candidates</h3>
-        <p>{{ candidates|length }}</p>
+        <h2>{{ total_candidates }}</h2>
     </div>
-
+    <div class="card">
+        <h3>Average Score</h3>
+        <h2>{{ average_score }}%</h2>
+    </div>
     <div class="card">
         <h3>Highest Score</h3>
-        <p>{{ candidates[0].score }}%</p>
+        <h2>{{ highest_score }}%</h2>
     </div>
-
+    <div class="card">
+        <h3>Strong Hires</h3>
+        <h2>{{ strong_hires }}</h2>
+    </div>
 </div>
 
-<table border="1" cellpadding="10">
+<div class="toolbar">
+    <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search by candidate name...">
+        <button type="button" id="searchBtn" class="btn-action">🔍 Search</button>
+    </div>
+    <select id="recommendationFilter">
+        <option value="">All Recommendations</option>
+        <option value="Strong Hire">Strong Hire</option>
+        <option value="Shortlist">Shortlist</option>
+        <option value="Consider">Consider</option>
+        <option value="Reject">Reject</option>
+    </select>
+    <select id="sortFilter">
+        <option value="high">Highest Score</option>
+        <option value="low">Lowest Score</option>
+    </select>
+    <button type="button" id="applyFilterBtn" class="btn-action">✅ Apply Filter</button>
+    <button type="button" id="resetFilterBtn" class="btn-secondary">🔄 Reset</button>
+</div>
 
-<tr>
-
-<th>ID</th>
-<th>Name</th>
-<th>Email</th>
-<th>Phone</th>
-<th>Score</th>
-<th>Verdict</th>
-
-</tr>
-
+{% if candidates %}
+<div style="overflow-x: auto; width: 100%; border-radius: 12px; margin-top: 20px;">
+<table>
+<thead>
+    <tr>
+        <th>ID</th>
+        <th>Candidate Name</th>
+        <th>Email</th>
+        <th>Match Score</th>
+        <th>Recommendation</th>
+        <th>Verdict</th>
+        <th>Actions</th>
+    </tr>
+</thead>
+<tbody>
 {% for candidate in candidates %}
-
-<tr>
-
-<td>{{ candidate.id }}</td>
-<td>{{ candidate.name }}</td>
-<td>{{ candidate.email }}</td>
-<td>{{ candidate.phone }}</td>
-<td>{{ candidate.score }}%</td>
-<td>
-    {% if candidate.verdict == "Strong Candidate" %}
-    <span class="badge green">{{ candidate.verdict }}</span>
-    {% elif candidate.verdict == "Potential Candidate" %}
-    <span class="badge orange">{{ candidate.verdict }}</span>
-    {% else %}
-    <span class="badge red">{{ candidate.verdict }}</span>
-    {% endif %}
-</td>
-
+<tr data-name="{{ candidate.name }}" data-score="{{ candidate.score }}" data-recommendation="{{ candidate.recommendation }}" data-verdict="{{ candidate.verdict }}">
+    <td>#{{ candidate.id }}</td>
+    <td style="font-weight: 600;">{{ candidate.name }}</td>
+    <td style="color: var(--text-muted);">{{ candidate.email }}</td>
+    <td style="color: var(--primary); font-weight: 700;">{{ candidate.score }}%</td>
+    <td>
+        <span class="badge {% if candidate.score >= 80 %}green{% elif candidate.score >= 60 %}blue{% elif candidate.score >= 40 %}orange{% else %}red{% endif %}">
+            {{ candidate.recommendation }}
+        </span>
+    </td>
+    <td>
+        <span class="badge {% if 'Highly' in candidate.verdict or 'Recommended' in candidate.verdict %}green{% elif 'Consider' in candidate.verdict %}orange{% else %}red{% endif %}">
+            {{ candidate.verdict }}
+        </span>
+    </td>
+    <td>
+        <div style="display: flex; gap: 6px; align-items: center;">
+            <a href="{{ url_for('view_resume', filename=candidate.filename) }}" target="_blank" class="nav-btn" style="padding: 4px 10px; font-size: 12px;">👁 View</a>
+            <a href="{{ url_for('download_resume', filename=candidate.filename) }}" class="nav-btn" style="padding: 4px 10px; font-size: 12px;">⬇ Download</a>
+            {% if current_user.is_authenticated %}
+            <form action="/delete/{{ candidate.id }}" method="POST" style="margin:0;" onsubmit="return confirm('Delete candidate #{{ candidate.id }}?');">
+                <button type="submit" class="btn-danger" style="padding: 4px 8px; font-size: 12px;">🗑 Delete</button>
+            </form>
+            {% endif %}
+        </div>
+    </td>
 </tr>
-
 {% endfor %}
-
+</tbody>
 </table>
+</div>
+{% else %}
+<p style="text-align: center; color: var(--text-muted); margin: 40px 0;">No candidates in database yet. Go home to upload resumes.</p>
+{% endif %}
 
 </div>
 
-</body>
+<script>
+const search = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+const rec = document.getElementById("recommendationFilter");
+const sort = document.getElementById("sortFilter");
+const applyBtn = document.getElementById("applyFilterBtn");
+const resetBtn = document.getElementById("resetFilterBtn");
 
+function filterTable() {
+    const rows = [...document.querySelectorAll("tbody tr")];
+    const searchVal = search ? search.value.toLowerCase().trim() : "";
+    const recVal = rec ? rec.value : "";
+
+    rows.forEach(row => {
+        const name = (row.dataset.name || "").toLowerCase();
+        const recommendation = row.dataset.recommendation || "";
+
+        let visible = true;
+        if (searchVal && !name.includes(searchVal)) visible = false;
+        if (recVal && recommendation !== recVal) visible = false;
+
+        row.style.display = visible ? "" : "none";
+    });
+
+    if (sort && sort.value === "high") {
+        rows.sort((a, b) => Number(b.dataset.score) - Number(a.dataset.score));
+    } else if (sort && sort.value === "low") {
+        rows.sort((a, b) => Number(a.dataset.score) - Number(b.dataset.score));
+    }
+
+    const tbody = document.querySelector("tbody");
+    if (tbody) {
+        rows.forEach(row => tbody.appendChild(row));
+    }
+}
+
+function resetTableFilters() {
+    if (search) search.value = "";
+    if (rec) rec.value = "";
+    if (sort) sort.value = "high";
+    filterTable();
+}
+
+if (search) search.addEventListener("input", filterTable);
+if (searchBtn) searchBtn.addEventListener("click", filterTable);
+if (rec) rec.addEventListener("change", filterTable);
+if (sort) sort.addEventListener("change", filterTable);
+if (applyBtn) applyBtn.addEventListener("click", filterTable);
+if (resetBtn) resetBtn.addEventListener("click", resetTableFilters);
+</script>
+</body>
 </html>

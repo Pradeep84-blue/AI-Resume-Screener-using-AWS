@@ -4,3 +4,5 @@ __pycache__/
 uploads/
 .env
 .vscode/
+static/charts/*.png
+*.db

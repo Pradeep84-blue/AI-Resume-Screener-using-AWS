@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Candidates</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container" style="max-width: 600px;">
+    <header>
+        <div>
+            <h1>⚔ Compare Candidates</h1>
+            <p>Select two candidates for side-by-side evaluation</p>
+        </div>
+        <a href="/candidates" class="nav-btn">⬅ Candidate Database</a>
+    </header>
+
+    <form action="/compare_result" method="GET">
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; font-weight: 600; margin-bottom: 8px;">Select Candidate 1</label>
+            <select name="candidate1" style="width: 100%;" required>
+                {% for candidate in candidates %}
+                <option value="{{ candidate.id }}">{{ candidate.name }} (Score: {{ candidate.score }}%)</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+            <label style="display: block; font-weight: 600; margin-bottom: 8px;">Select Candidate 2</label>
+            <select name="candidate2" style="width: 100%;" required>
+                {% for candidate in candidates %}
+                <option value="{{ candidate.id }}">{{ candidate.name }} (Score: {{ candidate.score }}%)</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn-primary">⚔ Compare Side-by-Side</button>
+    </form>
+</div>
+
+</body>
+</html>

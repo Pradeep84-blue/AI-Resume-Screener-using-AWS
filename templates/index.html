@@ -3,16 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Resume Screening System</title>
-
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
@@ -20,407 +14,253 @@
 <div class="container">
 
 <header>
-
-<h1>🤖 AI Resume Screening System</h1>
-
-<p>
-AI Powered Resume Screening & Candidate Ranking
-</p>
-
-<a href="/candidates" class="database-btn">
-
-📋 Candidate Database
-
-</a>
-
+    <div>
+        <h1>🤖 AI Resume Screening System</h1>
+        <p>AI Powered Resume Screening & Candidate Ranking Engine</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <a href="/candidates" class="nav-btn">📋 Candidate Database</a>
+        {% if current_user.is_authenticated %}
+            <a href="/logout" class="nav-btn">🚪 Logout</a>
+        {% else %}
+            <a href="/login" class="nav-btn">🔑 Admin Login</a>
+        {% endif %}
+    </div>
 </header>
 
-<section class="upload-section">
-
-<form
-action="/upload"
-method="POST"
-enctype="multipart/form-data">
-
-<label>
-
-<b>Upload Resume(s)</b>
-
-</label>
-
-<input
-type="file"
-name="resumes"
-accept=".pdf,.docx"
-multiple
-required>
-
-<label>
-
-<b>Job Description</b>
-
-</label>
-
-<textarea
-name="job_description"
-rows="8"
-placeholder="Paste the Job Description here..."
-required></textarea>
-
-<button type="submit">
-
-🚀 Upload & Analyze
-
-</button>
-
-</form>
-
-</section>
-
-<hr>
-
-<div class="toolbar">
-
-<input
-type="text"
-id="searchInput"
-placeholder="🔍 Search Candidate">
-
-<button
-type="button"
-onclick="toggleFilters()">
-
-⚙ Filters
-
-</button>
-
-<select id="sortSelect">
-
-<option>Highest Score</option>
-
-<option>Lowest Score</option>
-
-<option>Name A-Z</option>
-
-</select>
-
-</div>
-
-<div
-id="filterPanel"
-class="filter-panel">
-
-<label>
-
-Minimum Score
-
-</label>
-
-<select>
-
-<option>All</option>
-<option>60+</option>
-<option>70+</option>
-<option>80+</option>
-<option>90+</option>
-
-</select>
-
-<label>
-
-Verdict
-
-</label>
-
-<select>
-
-<option>All</option>
-<option>Highly Recommended</option>
-<option>Recommended</option>
-<option>Consider</option>
-
-</select>
-
-</div>
-
-{% if results %}
-
+<h2 class="dashboard-title" style="text-align: center; margin-bottom: 20px;">📊 Recruiter Dashboard</h2>
 
 <div class="dashboard">
-
-    <div class="dashboard-card">
-
+    <div class="card">
         <h3>Total Candidates</h3>
-
-        <h1>{{ results|length }}</h1>
-
+        <h2>{{ stats.total if stats else 0 }}</h2>
     </div>
-
-    <div class="dashboard-card">
-
-        <h3>Top Score</h3>
-
-        <h1>{{ results[0].score }}%</h1>
-
+    <div class="card">
+        <h3>Selected</h3>
+        <h2>{{ stats.selected if stats else 0 }}</h2>
     </div>
-
-    <div class="dashboard-card">
-
-        <h3>Top Candidate</h3>
-
-        <h2>{{ results[0].name }}</h2>
-
+    <div class="card">
+        <h3>Rejected</h3>
+        <h2>{{ stats.rejected if stats else 0 }}</h2>
     </div>
-
+    <div class="card">
+        <h3>Average Score</h3>
+        <h2>{{ stats.average_score if stats else 0 }}%</h2>
+    </div>
 </div>
 
-<hr>
+<section class="upload-section">
+    <form action="/upload" method="POST" enctype="multipart/form-data">
+        <div class="drop-zone" id="dropZone">
+            <span style="font-size: 36px;">📁</span>
+            <p style="font-weight: 600; margin-top: 5px;">Drag & Drop PDF or DOCX Resumes Here</p>
+            <p style="font-size: 12px; margin-bottom: 12px;">or click anywhere to browse from computer (select multiple files)</p>
+            <button type="button" id="browseBtn" class="btn-secondary" style="font-size: 13px; padding: 6px 14px;">➕ Add Resumes</button>
+            <div id="filePreview" class="file-preview" style="display: none; text-align: left; margin-top: 15px;"></div>
+            <input type="file" id="fileInput" name="resumes" class="file-input" accept=".pdf,.docx" multiple required>
+        </div>
 
-<h2>📊 Candidate Analytics</h2>
+        <label style="display: block; text-align: left; font-weight: 600; margin-top: 20px;">Target Job Description</label>
+        <textarea name="job_description" rows="6" placeholder="Paste the target Job Description or requirements here..." required></textarea>
 
-<canvas id="scoreChart"></canvas>
+        <button type="submit" class="btn-primary">🚀 Upload & Analyze Candidates</button>
+    </form>
+</section>
 
-<br>
+<div class="toolbar">
+    <div class="search-container">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search candidate by name...">
+        <button type="button" id="searchBtn" class="btn-action">🔍 Search</button>
+    </div>
+    <button type="button" class="btn-secondary" onclick="toggleFilters()">⚙ Filters</button>
+    <select id="sortSelect">
+        <option value="Highest Score">Highest Score</option>
+        <option value="Lowest Score">Lowest Score</option>
+        <option value="Name A-Z">Name A-Z</option>
+    </select>
+</div>
 
-<a href="/download_csv">
+<div id="filterPanel" class="filter-panel">
+    <div>
+        <label style="display:block; margin-bottom: 5px; font-size: 13px;">Minimum Score</label>
+        <select id="filterScore" style="width: 100%;">
+            <option value="0">All Scores</option>
+            <option value="60">60%+</option>
+            <option value="70">70%+</option>
+            <option value="80">80%+</option>
+            <option value="90">90%+</option>
+        </select>
+    </div>
+    <div>
+        <label style="display:block; margin-bottom: 5px; font-size: 13px;">Verdict Status</label>
+        <select id="filterVerdict" style="width: 100%;">
+            <option value="all">All Verdicts</option>
+            <option value="Recommended">Recommended</option>
+            <option value="Consider">Consider</option>
+            <option value="Not Recommended">Not Recommended</option>
+        </select>
+    </div>
+    <div style="display: flex; gap: 8px;">
+        <button type="button" id="applyFilterBtn" class="btn-action" style="flex: 1;">✅ Apply Filter</button>
+        <button type="button" id="resetFilterBtn" class="btn-secondary" style="flex: 1;">🔄 Reset</button>
+    </div>
+</div>
 
-<button type="button">
+{% if top_candidates %}
+<div class="analytics" style="margin-bottom: 30px;">
+    <div class="top-card" style="background: rgba(15, 23, 42, 0.6); padding: 20px; border-radius: 14px; border: 1px solid var(--border-color);">
+        <h2 style="font-size: 18px; margin-bottom: 15px;">🏆 Top Matching Candidates</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Score</th>
+                    <th>Recommendation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for candidate in top_candidates %}
+                <tr>
+                    <td style="font-weight: 600;">{{ candidate.name }}</td>
+                    <td style="color: var(--primary); font-weight: 700;">{{ candidate.score }}%</td>
+                    <td><span class="badge green">{{ candidate.recommendation }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 
-📥 Download Results (CSV)
+{% if results %}
+<hr style="border-color: var(--border-color); margin: 30px 0;">
 
-</button>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2>📊 Batch Analysis Results ({{ results|length }} candidates)</h2>
+    <a href="/download_csv" class="nav-btn">📥 Download CSV Report</a>
+</div>
 
-</a>
-
-<hr>
+<div style="background: rgba(15, 23, 42, 0.6); padding: 20px; border-radius: 14px; border: 1px solid var(--border-color); margin-bottom: 30px;">
+    <canvas id="scoreChart" style="max-height: 300px;"></canvas>
+</div>
 
 <h2>🏆 Candidate Rankings</h2>
 
+<div id="resultsContainer">
 {% for result in results %}
+<div class="result-card" data-name="{{ result.name }}" data-score="{{ result.score }}" data-verdict="{{ result.verdict }}">
+    <div class="card-header">
+        <div>
+            <span class="rank">
+                {% if loop.index == 1 %}🥇 Rank #1
+                {% elif loop.index == 2 %}🥈 Rank #2
+                {% elif loop.index == 3 %}🥉 Rank #3
+                {% else %}Rank #{{ loop.index }}
+                {% endif %}
+            </span>
+        </div>
+        <div>
+            <span class="score-badge">{{ result.score }}%</span>
+        </div>
+    </div>
 
-<div class="result-card">
+    <h2 style="font-size: 22px; margin-bottom: 8px;">{{ result.name }}</h2>
+    <p style="color: var(--text-muted); font-size: 14px;"><b>Resume:</b> {{ result.filename }} | <b>Email:</b> {{ result.email }} | <b>Phone:</b> {{ result.phone }}</p>
 
-<div class="card-header">
+    <div class="progress">
+        <div class="progress-fill {% if result.score >= 80 %}green{% elif result.score >= 60 %}blue{% elif result.score >= 40 %}orange{% else %}red{% endif %}" style="width: {{ result.score }}%;"></div>
+    </div>
 
-<div>
+    <p style="margin-bottom: 15px;"><b>Recommendation:</b> <span class="badge {% if result.score >= 80 %}green{% elif result.score >= 60 %}blue{% elif result.score >= 40 %}orange{% else %}red{% endif %}">{{ result.recommendation }}</span></p>
 
-<span class="rank">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px;">
+        <div>
+            <h4 style="font-size: 14px; margin-bottom: 8px; color: #34d399;">Matched Skills</h4>
+            {% if result.matched_skills %}
+                {% for skill in result.matched_skills %}
+                    <span class="skill-box matched">{{ skill }}</span>
+                {% endfor %}
+            {% else %}
+                <p style="font-size: 13px; color: var(--text-muted);">No matching skills detected.</p>
+            {% endif %}
+        </div>
 
-{% if loop.index == 1 %}
+        <div>
+            <h4 style="font-size: 14px; margin-bottom: 8px; color: #f87171;">Missing Skills</h4>
+            {% if result.missing_skills %}
+                {% for skill in result.missing_skills %}
+                    <span class="skill-box missing">{{ skill }}</span>
+                {% endfor %}
+            {% else %}
+                <p style="font-size: 13px; color: var(--text-muted);">No missing skills detected.</p>
+            {% endif %}
+        </div>
+    </div>
 
-🥇 Rank #1
-
-{% elif loop.index == 2 %}
-
-🥈 Rank #2
-
-{% elif loop.index == 3 %}
-
-🥉 Rank #3
-
-{% else %}
-
-Rank #{{ loop.index }}
-
-{% endif %}
-
-</span>
-
+    <div style="margin-top: 15px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px;">
+        <h4 style="font-size: 14px; margin-bottom: 5px;">Strengths:</h4>
+        <ul style="padding-left: 20px; font-size: 13px; color: var(--text-muted);">
+            {% for strength in result.strengths %}
+                <li>{{ strength }}</li>
+            {% endfor %}
+        </ul>
+        <h4 style="font-size: 14px; margin-top: 10px; margin-bottom: 5px;">Weaknesses:</h4>
+        <ul style="padding-left: 20px; font-size: 13px; color: var(--text-muted);">
+            {% for weakness in result.weaknesses %}
+                <li>{{ weakness }}</li>
+            {% endfor %}
+        </ul>
+        <div style="margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <b>Verdict:</b> 
+                <span class="badge {% if 'Highly' in result.verdict or 'Recommended' in result.verdict %}green{% elif 'Consider' in result.verdict %}orange{% else %}red{% endif %}">
+                    {{ result.verdict }}
+                </span>
+            </div>
+            {% if current_user.is_authenticated and result.id %}
+            <form action="/delete/{{ result.id }}" method="POST" style="margin: 0;" onsubmit="return confirm('Delete this candidate entry?');">
+                <button type="submit" class="btn-danger">🗑 Delete</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
 </div>
-
-<div>
-
-<span class="score">
-
-{{ result.score }}%
-
-</span>
-
-</div>
-
-</div>
-
-<h2>{{ result.name }}</h2>
-
-<p><b>Resume:</b> {{ result.filename }}</p>
-
-<p><b>Email:</b> {{ result.email }}</p>
-
-<p><b>Phone:</b> {{ result.phone }}</p>
-
-<h4>Overall Match Score</h4>
-
-<div class="progress">
-
-<div
-class="progress-bar"
-style="width: {{ result.score }}%;">
-
-</div>
-
-</div>
-
-<p>
-
-<b>Recommendation:</b>
-
-{{ result.recommendation }}
-
-</p>
-
-<hr>
-
-<h4>Matched Skills</h4>
-
-{% if result.matched_skills %}
-
-{% for skill in result.matched_skills %}
-
-<span class="skill-box matched">
-
-{{ skill }}
-
-</span>
-
 {% endfor %}
-
-{% else %}
-
-<p>No matched skills.</p>
-
-{% endif %}
-
-<hr>
-
-<h4>Missing Skills</h4>
-
-{% if result.missing_skills %}
-
-{% for skill in result.missing_skills %}
-
-<span class="skill-box missing">
-
-{{ skill }}
-
-</span>
-
-{% endfor %}
-
-{% else %}
-
-<p>No missing skills.</p>
-
-{% endif %}
-
-<hr>
-
-<h4>Strengths</h4>
-
-<ul>
-
-{% for strength in result.strengths %}
-
-<li>{{ strength }}</li>
-
-{% endfor %}
-
-</ul>
-
-<h4>Weaknesses</h4>
-
-<ul>
-
-{% for weakness in result.weaknesses %}
-
-<li>{{ weakness }}</li>
-
-{% endfor %}
-
-</ul>
-
-<h4>Overall Verdict</h4>
-
-{% if result.verdict == "Highly Recommended" %}
-
-<span class="badge green">
-
-{{ result.verdict }}
-
-</span>
-
-{% elif result.verdict == "Recommended" %}
-
-<span class="badge orange">
-
-{{ result.verdict }}
-
-</span>
-
-{% else %}
-
-<span class="badge red">
-
-{{ result.verdict }}
-
-</span>
-
-{% endif %}
-
 </div>
-
-<br>
-
-{% endfor %}
 
 <script>
-
 const labels = {{ labels|tojson }};
 const scores = {{ scores|tojson }};
 
-new Chart(document.getElementById("scoreChart"), {
-
-type: "bar",
-
-data: {
-
-labels: labels,
-
-datasets: [
-
-{
-
-label: "Resume Match Score",
-
-data: scores,
-
-borderWidth: 1
-
+if (document.getElementById("scoreChart")) {
+    new Chart(document.getElementById("scoreChart"), {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Candidate Match Score (%)",
+                data: scores,
+                backgroundColor: "rgba(56, 189, 248, 0.7)",
+                borderColor: "#38bdf8",
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: "rgba(255, 255, 255, 0.1)" } },
+                x: { grid: { display: false } }
+            },
+            plugins: { legend: { labels: { color: "#f8fafc" } } }
+        }
+    });
 }
-
-]
-
-},
-
-options: {
-
-responsive: true,
-
-scales: {
-
-y: {
-
-beginAtZero: true,
-
-max: 100
-
-}
-
-}
-
-}
-
-});
-
 </script>
-
 {% endif %}
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

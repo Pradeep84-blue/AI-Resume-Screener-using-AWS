@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Comparison Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>⚔ Side-by-Side Comparison</h1>
+            <p>Evaluating {{ candidate1.name }} vs {{ candidate2.name }}</p>
+        </div>
+        <a href="/compare" class="nav-btn">← Compare Again</a>
+    </header>
+
+    {% if candidate1.score > candidate2.score %}
+    <div class="card" style="border-color: #34d399; margin-bottom: 25px;">
+        <h2 style="color: #34d399;">🏆 Top Candidate: {{ candidate1.name }}</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Higher match score by {{ (candidate1.score - candidate2.score)|round(2) }}%</p>
+    </div>
+    {% elif candidate2.score > candidate1.score %}
+    <div class="card" style="border-color: #34d399; margin-bottom: 25px;">
+        <h2 style="color: #34d399;">🏆 Top Candidate: {{ candidate2.name }}</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Higher match score by {{ (candidate2.score - candidate1.score)|round(2) }}%</p>
+    </div>
+    {% else %}
+    <div class="card" style="border-color: var(--primary); margin-bottom: 25px;">
+        <h2 style="color: var(--primary);">🤝 Equal Match Score ({{ candidate1.score }}%)</h2>
+    </div>
+    {% endif %}
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width: 20%;">Feature</th>
+                <th style="width: 40%;">{{ candidate1.name }}</th>
+                <th style="width: 40%;">{{ candidate2.name }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Email</b></td>
+                <td>{{ candidate1.email }}</td>
+                <td>{{ candidate2.email }}</td>
+            </tr>
+            <tr>
+                <td><b>Resume Match Score</b></td>
+                <td style="font-size: 20px; font-weight: 700; color: {% if candidate1.score >= candidate2.score %}#34d399{% else %}var(--text-main){% endif %};">
+                    {{ candidate1.score }}%
+                </td>
+                <td style="font-size: 20px; font-weight: 700; color: {% if candidate2.score >= candidate1.score %}#34d399{% else %}var(--text-main){% endif %};">
+                    {{ candidate2.score }}%
+                </td>
+            </tr>
+            <tr>
+                <td><b>Skill Match %</b></td>
+                <td>{{ candidate1.skill_percentage }}%</td>
+                <td>{{ candidate2.skill_percentage }}%</td>
+            </tr>
+            <tr>
+                <td><b>Recommendation</b></td>
+                <td><span class="badge {% if candidate1.score >= 80 %}green{% elif candidate1.score >= 60 %}blue{% else %}orange{% endif %}">{{ candidate1.recommendation }}</span></td>
+                <td><span class="badge {% if candidate2.score >= 80 %}green{% elif candidate2.score >= 60 %}blue{% else %}orange{% endif %}">{{ candidate2.recommendation }}</span></td>
+            </tr>
+            <tr>
+                <td><b>Verdict</b></td>
+                <td><span class="badge {% if 'Highly' in candidate1.verdict or 'Recommended' in candidate1.verdict %}green{% elif 'Consider' in candidate1.verdict %}orange{% else %}red{% endif %}">{{ candidate1.verdict }}</span></td>
+                <td><span class="badge {% if 'Highly' in candidate2.verdict or 'Recommended' in candidate2.verdict %}green{% elif 'Consider' in candidate2.verdict %}orange{% else %}red{% endif %}">{{ candidate2.verdict }}</span></td>
+            </tr>
+            <tr>
+                <td><b>Matched Skills</b></td>
+                <td>{{ candidate1.matched_skills }}</td>
+                <td>{{ candidate2.matched_skills }}</td>
+            </tr>
+            <tr>
+                <td><b>Missing Skills</b></td>
+                <td>{{ candidate1.missing_skills }}</td>
+                <td>{{ candidate2.missing_skills }}</td>
+            </tr>
+            <tr>
+                <td><b>Strengths</b></td>
+                <td>{{ candidate1.strengths }}</td>
+                <td>{{ candidate2.strengths }}</td>
+            </tr>
+            <tr>
+                <td><b>Weaknesses</b></td>
+                <td>{{ candidate1.weaknesses }}</td>
+                <td>{{ candidate2.weaknesses }}</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

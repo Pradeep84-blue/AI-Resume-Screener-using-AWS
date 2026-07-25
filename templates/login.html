@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container" style="max-width: 420px; margin-top: 80px;">
+    <div style="text-align: center; margin-bottom: 25px;">
+        <span style="font-size: 40px;">🔐</span>
+        <h2 style="font-size: 24px; margin-top: 10px;">Recruiter Authentication</h2>
+        <p style="color: var(--text-muted); font-size: 13px;">Sign in to manage candidate database</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; padding: 10px 14px; border-radius: 10px; margin-bottom: 20px; font-size: 13px;">
+          {% for message in messages %}
+            <p>{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST">
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; font-size: 13px; margin-bottom: 5px;">Username</label>
+            <input type="text" name="username" class="search-input" style="width: 100%;" placeholder="Enter admin username" required>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+            <label style="display: block; font-size: 13px; margin-bottom: 5px;">Password</label>
+            <div style="position: relative; display: flex; align-items: center;">
+                <input type="password" id="loginPassword" name="password" class="search-input" style="width: 100%; padding-right: 40px;" placeholder="Enter password" required>
+                <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" style="position: absolute; right: 10px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px;" title="Toggle Password Visibility">👁️</button>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;">🔐 Login to Dashboard</button>
+    </form>
+    
+    <div style="text-align: center; margin-top: 20px; font-size: 13px; color: var(--text-muted);">
+        Don't have an account? <a href="{{ url_for('register') }}" style="color: #60a5fa; text-decoration: none;">Register here</a>
+        <br><br>
+        <a href="/" style="color: var(--text-muted); text-decoration: none;">← Back to Home</a>
+    </div>
+</div>
+
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+    }
+}
+</script>
+
+</body>
+</html>

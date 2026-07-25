@@ -1,7 +1,6 @@
-fastapi
-uvicorn
-jinja2
-python-multipart
+flask
+flask-login
+werkzeug
 pdfplumber
 python-docx
 sentence-transformers
@@ -9,5 +8,4 @@ scikit-learn
 numpy
 pandas
 torch
-flask
 matplotlib
