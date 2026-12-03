@@ -181,7 +181,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const matchesSearch = !searchTerm || name.includes(searchTerm);
             const matchesScore = score >= minScore;
-            const matchesVerdict = selectedVerdict === 'all' || verdict.includes(selectedVerdict);
+            let matchesVerdict = true;
+            if (selectedVerdict === 'recommended') {
+                matchesVerdict = verdict.includes('recommended') && !verdict.includes('not recommended');
+            } else if (selectedVerdict !== 'all') {
+                matchesVerdict = verdict.includes(selectedVerdict);
+            }
 
             if (matchesSearch && matchesScore && matchesVerdict) {
                 card.style.display = 'block';

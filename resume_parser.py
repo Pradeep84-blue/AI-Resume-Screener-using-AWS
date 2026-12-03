@@ -24,12 +24,16 @@ def extract_text_from_docx(file_path):
     """
     document = Document(file_path)
 
-    text = ""
+    parts = [p.text for p in document.paragraphs if p.text]
 
-    for paragraph in document.paragraphs:
-        text += paragraph.text + "\n"
+    # Also read text from tables since many resumes use table layouts
+    for table in document.tables:
+        for row in table.rows:
+            row_text = " ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+            if row_text:
+                parts.append(row_text)
 
-    return text
+    return "\n".join(parts) + ("\n" if parts else "")
 
 
 def parse_resume(file_path):

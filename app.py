@@ -1,23 +1,39 @@
 import os
 import csv
 import io
-from unittest import result
 import uuid
-import sqlite3
-from flask import Flask, render_template, request, Response, send_from_directory, session
-from scipy import stats
+from flask import (
+    Flask,
+    render_template,
+    request,
+    Response,
+    send_from_directory,
+    session,
+    redirect,
+    url_for,
+    flash
+)
 from werkzeug.utils import secure_filename
-import database
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    login_user,
+    login_required,
+    logout_user
+)
 from resume_analyzer import analyze_resume
 from resume_parser import parse_resume
 from job_matcher import calculate_match
 from skill_matcher import compare_skills
 from candidate_evaluator import evaluate_candidate
-from analytics import generate_score_chart
 from database import (
+    DATA_DIR,
     create_database,
     get_candidate_by_id,
     create_users_table,
+    get_user_by_username,
+    create_user,
     save_candidate,
     get_all_candidates,
     get_candidates_by_batch,
@@ -26,16 +42,6 @@ from database import (
     delete_candidate_by_id,
     clear_all_candidates
 )
-from flask_login import (
-    LoginManager,
-    UserMixin,
-    login_user,
-    login_required,
-    logout_user,
-    current_user
-)
-from flask import request, redirect, url_for, render_template, flash
-from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 
@@ -53,54 +59,30 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
 
+
 class User(UserMixin):
     def __init__(self, id):
         self.id = id
 
 
-def get_user(username):
-
-    conn = sqlite3.connect("resume_screening.db")
-    conn.row_factory = sqlite3.Row
-
-    cursor = conn.cursor()
-
-    cursor.execute(
-        "SELECT * FROM users WHERE username=?",
-        (username,)
-    )
-
-    user = cursor.fetchone()
-
-    conn.close()
-
-    return user
-
 @login_manager.user_loader
 def load_user(user_id):
-
-    user = get_user(user_id)
-
+    user = get_user_by_username(user_id)
     if user:
         return User(user["username"])
+    return None
 
-    return None 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
 
-        username = request.form["username"]
-        password = request.form["password"]
+        user = get_user_by_username(username)
 
-        user = get_user(username)
-
-        if user and check_password_hash(
-                user["password"],
-                password):
-
+        if user and check_password_hash(user["password"], password):
             login_user(User(user["username"]))
-
             return redirect(url_for("candidates"))
 
         flash("Invalid username or password")
@@ -118,19 +100,11 @@ def register():
             flash("Username and password are required.")
             return render_template("register.html")
 
-        user = get_user(username)
-        if user:
+        if get_user_by_username(username):
             flash("Username already taken. Please choose a different one.")
             return render_template("register.html")
 
-        conn = sqlite3.connect("resume_screening.db")
-        cursor = conn.cursor()
-        cursor.execute(
-            "INSERT INTO users (username, password) VALUES (?, ?)",
-            (username, generate_password_hash(password))
-        )
-        conn.commit()
-        conn.close()
+        create_user(username, generate_password_hash(password))
 
         flash("Registration successful! Please login with your credentials.")
         return redirect(url_for("login"))
@@ -141,31 +115,17 @@ def register():
 create_database()
 create_users_table()
 
-conn = sqlite3.connect("resume_screening.db")
-cursor = conn.cursor()
+# Seed an admin user only when configured via environment variables
+admin_username = os.environ.get("ADMIN_USERNAME")
+admin_password = os.environ.get("ADMIN_PASSWORD")
+if admin_username and admin_password:
+    create_user(admin_username, generate_password_hash(admin_password))
 
-admin_username = os.environ.get("ADMIN_USERNAME", "admin")
-admin_password = os.environ.get("ADMIN_PASSWORD", "admin123")
-
-cursor.execute("""
-INSERT OR IGNORE INTO users(username,password)
-VALUES (?,?)
-""", (
-    admin_username,
-    generate_password_hash(admin_password)
-))
-
-conn.commit()
-conn.close()
-
-# Folder to store uploaded resumes
-UPLOAD_FOLDER = "uploads"
+# Folder to store uploaded resumes (respects DATA_DIR when using a persistent volume)
+UPLOAD_FOLDER = os.path.join(DATA_DIR, "uploads")
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-
-# Create uploads folder if it doesn't exist
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Allowed file types
 ALLOWED_EXTENSIONS = {"pdf", "docx"}
 
 
@@ -178,36 +138,35 @@ def allowed_file(filename):
 
 @app.route("/")
 def home():
-
     stats = get_dashboard_stats()
     top_candidates = get_top_candidates()
 
     return render_template(
         "index.html",
-        result=result,
         stats=stats,
         top_candidates=top_candidates
     )
-    
+
 
 @app.route("/compare")
+@login_required
 def compare():
-
     candidates = get_all_candidates()
+    return render_template("compare.html", candidates=candidates)
 
-    return render_template(
-        "compare.html",
-        candidates=candidates
-    )
 
 @app.route("/compare_result")
+@login_required
 def compare_result():
-
     candidate1_id = request.args.get("candidate1")
     candidate2_id = request.args.get("candidate2")
 
     candidate1 = get_candidate_by_id(candidate1_id)
     candidate2 = get_candidate_by_id(candidate2_id)
+
+    if not candidate1 or not candidate2:
+        flash("Please select two valid candidates to compare.")
+        return redirect(url_for("compare"))
 
     return render_template(
         "compare_result.html",
@@ -307,8 +266,6 @@ def upload():
         # and multiple worker processes, unlike the old global variable.
         session["latest_batch_id"] = batch_id
 
-        chart = generate_score_chart(results, batch_id)
-
         labels = [str(r["name"]) for r in results]
         scores = [float(r["score"]) for r in results]
 
@@ -362,6 +319,7 @@ def candidates():
 
 
 @app.route("/view_resume/<filename>")
+@login_required
 def view_resume(filename):
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
@@ -370,6 +328,7 @@ def view_resume(filename):
 
 
 @app.route("/download_resume/<filename>")
+@login_required
 def download_resume(filename):
     return send_from_directory(
         app.config["UPLOAD_FOLDER"],
@@ -461,4 +420,5 @@ def logout():
 
 if __name__ == "__main__":
     debug_mode = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
-    app.run(debug=debug_mode)
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=debug_mode)
